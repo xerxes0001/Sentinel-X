@@ -1,0 +1,19 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+tools/keys/
+*.pem
+__pycache__/
+
+# Local IDE and signing data
+.idea/
+*.iml
+local.properties
+*.jks
+*.keystore
+keystore.properties
