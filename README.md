@@ -1,75 +1,62 @@
 # SentinelX
 
-**A privacy-first Android security scanner.** Built with Kotlin, Jetpack Compose and Room.
+A privacy-first Android security scanner, in early development. The design and the build scaffolding are published here first. The app source and the Python tooling are not published yet.
 
-SentinelX is an early-stage, user-directed scanner for Android 10+ (API 29+). It runs without root, a custom ROM, bootloader unlocking, or replacing Android.
+## What this repository contains today
 
-> **Important:** SentinelX is not a complete or real-time antivirus. It cannot inspect other apps' private data, read kernel memory, or monitor every system call. An `UNKNOWN` result does not mean a file or app is safe.
+Documentation and Gradle scaffolding only:
 
-## Features in this source release
+- `README.md`, `DEVELOPMENT_STATUS.md`, `CONTRIBUTING.md`, `RELEASE_CHECKLIST.md`, `SECURITY.md` — the design, the plan and the working rules.
+- `build.gradle.kts`, `settings.gradle.kts`, `gradle.properties` — build configuration for the planned Android module: Android Gradle Plugin 8.7.3, Kotlin 2.0.21, Compose and KSP.
+- `.gitignore` — build output, local SDK paths and signing material.
 
-### Android app
-- Jetpack Compose dashboard and assistant.
-- Scan files selected through Android Storage Access Framework (SAF).
-- Scan multiple photos/videos selected through Android Photo Picker.
-- Scan user-selected folders (read-only; capped at 10,000 files and 32 directory levels).
-- Select cloud-provider files, including Google Drive when available in the system picker. Only user-selected items are accessible.
-- Discover installed apps using package visibility and inspect readable APKs by SHA-256.
-- Built-in EICAR test-file hash signature and permission-based risk heuristics.
-- Conservative results: `MALICIOUS`, `RISKY`, or `UNKNOWN`; no claim that an unmatched item is safe.
-- Room-backed scan history, cancellable scans, and plain-language explanations.
+## What is not here yet
 
-### Python research/security tools (`tools/`)
-- APK ZIP and binary Android manifest inspection with resource limits; APKs are not executed.
-- ECDSA P-256 signed threat-indicator bundle creation and verification, including tamper and rollback checks.
-- ML feature extraction, dataset preparation, training and evaluation utilities.
-- Copy-only quarantine and hash-verified restore primitives.
-- Unit tests for APK inspection, signed indicators, ML feature schema and quarantine.
+- **No Android app source.** There is no `app/` module, no Kotlin file and no Compose UI in the tree. `settings.gradle.kts` already includes `:app`, so a Gradle sync or build fails until that module is published.
+- **No Gradle wrapper.** No `gradlew`, no `gradle-wrapper.jar`.
+- **No Python tooling.** No `tools/` directory: no APK inspection, no signed threat-indicator bundles, no ML pipeline.
+- **No tests.** Neither Android nor Python tests are present, and no test run from this repository is claimed anywhere in the docs.
+- **No trained model and no APK.**
 
-## Requirements
+## What SentinelX is meant to be
+
+A user-directed scanner for Android 10 (API 29) and newer that runs without root, a custom ROM, bootloader unlocking or replacing Android. It scans what the user picks — files, photos, folders, installed apps — and answers with three verdicts: `MALICIOUS`, `RISKY` or `UNKNOWN`. It never calls an unmatched item safe.
+
+It is not a real-time antivirus and will not claim to be one. A normal Android app cannot read other apps' private data, inspect kernel memory or watch every system call, so the design stays inside those limits.
+
+## Roadmap
+
+1. **Publish the Android module** (`app/`): Compose dashboard, Storage Access Framework file and folder scanning, Photo Picker multi-select, streaming SHA-256, installed-app inventory, the bundled EICAR test hash, permission-based risk heuristics, Room-backed scan history and cancellable scans.
+2. **Publish the Python tools** (`tools/`): APK ZIP and binary manifest inspection, ECDSA P-256 signed threat-indicator bundles with tamper and rollback checks, ML feature extraction and training utilities, copy-only quarantine and restore, each with unit tests.
+3. **Make the build reproducible**: add the Gradle wrapper and a GitHub Actions workflow that builds the debug APK and runs the Android and Python test suites.
+4. **Verify on hardware**: install on an Android 10+ device and work through `RELEASE_CHECKLIST.md`.
+5. **After that, and only with evidence**: on-device signature updates and a trained detector, once a labelled dataset and a real validation exist.
+
+There are no dates here. Each step lands when it is tested, and this README changes with it.
+
+## Design boundaries
+
+These are commitments for the code as it lands, not features in the tree today:
+
+- Selected file contents are read locally for hashing and are not uploaded.
+- Access comes from Android pickers, per selected item. No blanket gallery, storage or Drive access, and no broad Drive API scopes.
+- Scan metadata (display name, size, SHA-256, timestamp) stays in the app's private database.
+- `QUERY_ALL_PACKAGES` is declared only because installed-app inventory is a core feature; Google Play distribution would need policy eligibility and a declaration review.
+- No SMS-reading feature.
+- Quarantine is copy-only and restore is hash-verified.
+
+## Requirements for the planned Android build
+
 - Android Studio (stable release)
-- JDK 21 selected as the **Gradle JDK** (Gradle 8.9 supports JVM 21)
+- JDK 21 set as the **Gradle JDK** (Gradle 8.9 supports JVM 21)
 - Android SDK Platform 35
-- Android 10 / API 29 or newer device or emulator
 - Gradle 8.9 for command-line builds
+- An Android 10 / API 29 or newer device or emulator
 
-The Android module targets Java/Kotlin bytecode 17 while Gradle itself runs on JDK 21. These are separate settings.
+The Android module will target Java/Kotlin bytecode 17 while Gradle itself runs on JDK 21. Those are separate settings.
 
-## Open and run in Android Studio
-1. Extract this repository.
-2. In Android Studio choose **File → Open** and select the `SentinelX` folder containing `settings.gradle.kts`.
-3. Set **Settings → Build, Execution, Deployment → Build Tools → Gradle → Gradle JDK** to JDK 21.
-4. Let Android Studio sync and install Android SDK Platform 35 if prompted.
-5. Select the `app` run configuration and a connected device/emulator.
-6. Click **Run ▶**.
+## Contributing
 
-The original project does not include `gradlew` or `gradle-wrapper.jar`. For local command-line builds, install Gradle 8.9 and run `gradle assembleDebug` from the project root.
+See [CONTRIBUTING.md](CONTRIBUTING.md). Two rules matter most: never describe an item as safe only because no signature matched it, and never describe a capability the tree does not contain.
 
-## Build a shareable debug APK with GitHub Actions
-1. Create a GitHub repository and push this project.
-2. Open the repository's **Actions** tab and run **Android CI** (or push to `main` / `master`).
-3. When successful, open the workflow run and download the `SentinelX-debug-apk` artifact.
-4. The APK is `app/build/outputs/apk/debug/app-debug.apk` inside that artifact.
-
-This is a **debug APK** for testing/direct sharing. For a production release, configure secure release signing, review Android/Google Play policies, and test on supported devices. Never commit signing keys or passwords.
-
-## Python tests
-Run from the repository root: `python -m unittest discover -s tools/tests -v`. Optional ML dependencies: `python -m pip install -r tools/requirements-ml.txt`.
-
-## Privacy and Android platform boundaries
-- Selected file contents are read locally for hashing and are not uploaded by the Android app.
-- Scan metadata (display name, size, SHA-256, timestamp) is stored in the app's private Room database.
-- Gallery, file, folder and cloud-provider access is granted through Android pickers for selected items.
-- Drive access depends on the Drive app/provider being installed and signed in; this is not unrestricted access to the entire Drive.
-- No SMS-reading feature is included.
-- `QUERY_ALL_PACKAGES` is declared because installed-app inventory is a core feature. Google Play distribution requires policy eligibility and declaration review.
-
-## Known limitations
-- Android scanning uses a bundled EICAR hash and permission-risk heuristics; Python signed-indicator tooling is not integrated into Android.
-- No remote MalwareBazaar lookup or automatic signature updates.
-- Python APK binary-manifest inspection is not ported into Android.
-- No trained ML model is shipped; a trustworthy labelled dataset and validation are required.
-- Android quarantine/restore UI, scheduled WorkManager scans and real-time protection are not included.
-- Android unit tests and APK build must pass in CI and the app must be tested on physical devices before claiming a verified release.
-
-See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) for implementation status.
+See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) for the current state, and [SECURITY.md](SECURITY.md) for how to report a vulnerability.

@@ -1,50 +1,45 @@
-# SentinelX development status — Android integration increment
+# SentinelX development status
 
-## Implemented in the delivered source
+Last updated: 2026-12-17
 
-- Native Kotlin / Jetpack Compose app for Android 10+.
-- User-authorized single-file scanning and streaming SHA-256 hashing.
-- Multi-select Gallery photo/video scanning through Android Photo Picker (selected items only).
-- Google Drive / cloud-provider file selection through Android Storage Access Framework when the provider is installed and signed in; selected files are streamed locally for hashing.
-- User-authorized SAF folder-tree scanning with traversal limits.
-- Installed-app inventory and APK SHA-256 scanning where Android grants read access.
-- Local EICAR test hash matching and explainable permission-risk heuristics.
-- Conservative MALICIOUS / RISKY / UNKNOWN results; no false SAFE verdict.
-- Room scan history, copy hash, delete entry, clear history, and cancellable scans.
-- Python APK static inspection, signed indicator database tooling, ML data/training pipeline, and copy-only quarantine/restore.
+## Where the project stands
 
-## Verification
+SentinelX is published at the design-and-scaffolding stage. This repository holds documentation, Gradle build configuration and a `.gitignore`. It does not hold app source, Python tooling, tests, a Gradle wrapper, a trained model or a built APK. Nothing in this repository has been compiled, run or tested, and no test results are claimed.
 
-- Python tools: 26/26 tests passed in the delivered workspace.
-- Android unit tests added for EICAR, unknown hashes, and permission heuristics, but could not be executed in this environment.
-- APK compilation, device installation, and real-device permission behavior have not been verified here because Android SDK / Gradle tooling is not installed in this environment and the original starter archive lacked the Gradle wrapper JAR.
+## In the repository today
 
-## Access and privacy boundaries
+- Documentation: `README.md`, `DEVELOPMENT_STATUS.md`, `CONTRIBUTING.md`, `RELEASE_CHECKLIST.md`, `SECURITY.md`.
+- Build configuration: `build.gradle.kts` (Android Gradle Plugin 8.7.3, Kotlin 2.0.21, Compose, KSP), `settings.gradle.kts`, `gradle.properties`.
+- `.gitignore`.
 
-- Gallery and cloud-file access are granted per selected item by Android pickers; SentinelX does not request blanket gallery, storage, or Google Drive access.
-- Google Drive access depends on the Drive app/provider being available in the Android file picker. SentinelX does not use broad Google Drive API scopes.
-- No SMS permission or SMS-reading feature is included.
+`settings.gradle.kts` includes the `:app` module. That module is not in the tree, so Gradle sync and builds fail until it is published.
 
-## Not implemented / not claimed
+## Not in the repository yet
 
-- No trained ML model (no validated labelled corpus was supplied).
-- Android-side signed threat-bundle verification and remote MalwareBazaar lookup.
-- Android APK binary-manifest static analysis (the Python tool supports it).
-- Android quarantine/restore UI, scheduled WorkManager scans, or real-time protection.
-- No kernel access, private-data inspection, or system-call monitoring; normal Android apps cannot obtain those capabilities.
+- Android app source: no `app/` module, no Kotlin, no Compose UI.
+- Gradle wrapper: no `gradlew` or `gradle-wrapper.jar`.
+- Python tooling: no `tools/` directory, no APK inspection, no signed-indicator bundle tooling, no ML pipeline, no quarantine/restore primitives.
+- Tests: none, Android or Python.
+- CI: no `.github/workflows`.
+- A trained ML model, a signed release, and any APK artifact.
 
-## Version 0.3.0 changes
+## Verification status
 
-- Installed-app scoring rewritten. Verdicts are now Dangerous, Risky, Worth a look, Nothing suspicious, Built in (system app) and No match (files). There is still no "safe" verdict.
-- Scoring uses what an app has actually been *granted* (not just requested), whether an accessibility service is switched on, device-admin status, and where the app was installed from. Apps from a trusted store have their score halved; sideloaded apps get extra weight. Specific combinations (text messages plus screen control) add more.
-- System apps are no longer flagged and no longer get an uninstall button. They are skipped in scan history.
-- Every result carries a list of plain-language reasons; the assistant reads from them.
-- UI redesigned: calm light/dark theme, serif headline, list-style actions, grouped results ("Worth a look" first; the rest collapsed), app icon, "Made by Indraneel" in the header, footer and assistant.
-- ThreatEngine logic checked with a standalone Kotlin run (11 checks). The Android code and Compose UI still need a build and a run on a device.
+- No Android build, unit test, APK assembly or device run has been performed from this repository. The Android SDK and Gradle tooling needed for that are not set up here.
+- No Python test suite is present in this repository, so no pass count is reported.
+- Earlier revisions of this file quoted a Python test count and listed app features as "implemented in the delivered source". Those lines are removed: the tests and the source they referred to are not published here, so neither can be seen or rerun from this repository.
 
+## Planned increments
 
-## Repository packaging note (2026-12-16)
+1. Publish the `app/` module: Compose dashboard, SAF file and folder scanning with traversal limits, Photo Picker multi-select, streaming SHA-256, installed-app inventory, EICAR test hash, permission-based heuristics, MALICIOUS / RISKY / UNKNOWN verdicts, Room scan history, cancellable scans.
+2. Publish `tools/`: APK ZIP and binary manifest inspection with resource limits, ECDSA P-256 signed threat-indicator bundles with tamper and rollback checks, ML feature extraction and training utilities, copy-only quarantine and hash-verified restore, plus unit tests for each.
+3. Add the Gradle wrapper and a GitHub Actions workflow that runs both test suites and uploads a debug APK artifact.
+4. Run `RELEASE_CHECKLIST.md` on a physical Android 10+ device and record the results here.
+5. Only then: on-device signature updates and a trained detector, once a labelled dataset and a real validation exist.
 
-- The 26 Python tests were rerun from the repository root and passed in the packaging environment.
-- Android Gradle compilation and Android unit tests have not been verified here because Android SDK and Gradle are not installed.
-- A GitHub Actions workflow is included to build the Android app on a GitHub-hosted runner and upload the debug APK as a workflow artifact.
+## Design boundaries
+
+- Verdicts are conservative: `MALICIOUS`, `RISKY` or `UNKNOWN`. There is no "safe" verdict, and an unmatched hash is never reported as clean.
+- Access is granted per selected item through Android pickers; no blanket gallery, storage or Drive access, and no broad Drive API scopes.
+- Scan metadata stays in the app's private Room database.
+- No kernel access, no inspection of other apps' private data, no system-call monitoring. A normal Android app cannot obtain those capabilities, and SentinelX does not claim them.
